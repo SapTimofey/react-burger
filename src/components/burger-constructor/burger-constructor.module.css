@@ -2,6 +2,125 @@
   display: flex;
   flex-direction: column;
   width: 600px;
-  padding-bottom: 20px;
+  min-height: 0;
   color: var(--text-primary-color);
+}
+
+.parts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding-left: 16px;
+}
+
+.bun {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-start;
+  padding-left: 32px;
+}
+
+.element {
+  flex: 1;
+  min-width: 0;
+}
+
+.bun_top,
+.bun_bottom {
+  justify-content: center;
+  align-items: center;
+  min-height: 80px;
+  padding: 0 48px;
+  color: var(--text-inactive-color);
+  background-color: var(--background);
+  border: 2px dashed var(--text-inactive-color);
+}
+
+.filling {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding-right: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.filling p {
+  margin: auto;
+  color: var(--text-inactive-color);
+  text-align: center;
+}
+
+.list_item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.list_item > svg {
+  flex-shrink: 0;
+}
+
+.list_item .element {
+  min-width: 0;
+}
+
+.list_item .element [class~='constructor-element__row'] {
+  min-height: 48px;
+}
+
+.list_item .element [class~='constructor-element__text'] {
+  align-self: stretch;
+}
+
+.bun_top {
+  border-radius: 88px 88px 40px 40px;
+}
+
+.bun_bottom {
+  border-radius: 40px 40px 88px 88px;
+}
+
+.order {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 40px;
+  padding: 40px 16px 0 0;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (width <= 900px) {
+  .burger_constructor {
+    width: 100%;
+  }
+
+  .parts {
+    padding-left: 0;
+  }
+
+  .filling {
+    padding-right: 0;
+  }
+
+  .order {
+    padding-right: 0;
+  }
+}
+
+@media (height <= 760px) {
+  .order {
+    padding-top: 24px;
+  }
 }
