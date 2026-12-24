@@ -1,0 +1,33 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.number {
+  margin: 0;
+  text-shadow: 0 0 16px rgb(51 51 255 / 25%);
+}
+
+.status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 120px;
+  height: 120px;
+  background:
+    radial-gradient(circle at 30% 30%, rgb(128 26 255 / 55%), transparent 58%),
+    radial-gradient(circle at 70% 70%, rgb(76 76 255 / 75%), transparent 60%),
+    var(--background);
+  border-radius: 50%;
+}
+
+.status svg {
+  width: 48px;
+  height: 48px;
+}
+
+.hint {
+  color: var(--text-inactive-color);
+}

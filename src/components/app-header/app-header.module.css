@@ -36,3 +36,23 @@
   align-items: center;
   margin: 0 auto;
 }
+
+@media (width <= 700px) {
+  .menu {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .menu_part_left,
+  .link_position_last {
+    flex-basis: auto;
+  }
+
+  .link p {
+    display: none;
+  }
+
+  .logo {
+    margin: 0;
+  }
+}

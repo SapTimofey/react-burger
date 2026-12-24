@@ -1,7 +1,8 @@
 .burger_ingredients {
   display: flex;
   flex-direction: column;
-  max-width: 600px;
+  width: 600px;
+  min-height: 0;
   color: var(--text-primary-color);
   font-family: 'Jet Brains Mono', serif;
 }
@@ -10,6 +11,99 @@
   display: flex;
   margin: 0;
   padding: 0;
-  text-align: center;
   list-style-type: none;
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+}
+
+.catalog {
+  flex: 1;
+  min-height: 0;
+  padding-right: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+.category {
+  padding-top: 40px;
+  scroll-margin-top: 8px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+  padding: 0 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  cursor: pointer;
+}
+
+.counter {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 240 / 120;
+  object-fit: contain;
+}
+
+.price {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.name {
+  min-height: 48px;
+  margin: 8px 0 0;
+}
+
+@media (height <= 760px) {
+  .category {
+    padding-top: 24px;
+  }
+}
+
+@media (width <= 900px) {
+  .burger_ingredients {
+    width: 100%;
+    height: min(58vh, 520px);
+    min-height: 260px;
+  }
+
+  .cards {
+    column-gap: 16px;
+  }
+}
+
+@media (height <= 500px) and (width <= 900px) {
+  .burger_ingredients {
+    height: min(62vh, 360px);
+    min-height: 200px;
+  }
+}
+
+@media (width <= 520px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
