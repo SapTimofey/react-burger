@@ -6,6 +6,9 @@ import {
 } from '@krgaa/react-developer-burger-ui-components';
 import { useRef } from 'react';
 import { useDrag, useDrop } from 'react-dnd';
+import { useSelector } from 'react-redux';
+
+import { selectConstructorTotal } from '@services/burger-constructor/constructor-slice';
 
 import styles from './burger-constructor.module.css';
 
@@ -84,21 +87,23 @@ export const BurgerConstructor = ({
   onIngredientRemove,
   onIngredientMove,
   onOrderClick,
+  isOrderLoading = false,
 }) => {
   const bun = constructorItems.bun;
-  const fillings = constructorItems.fillings;
-  const total = fillings.reduce(
-    (sum, ingredient) => sum + ingredient.price,
-    bun ? bun.price * 2 : 0
-  );
-  const [, drop] = useDrop(
+  const ingredients = constructorItems.ingredients;
+  const total = useSelector(selectConstructorTotal);
+  const [{ isOver }, drop] = useDrop(
     () => ({
       accept: 'ingredient',
+      canDrop: (item) => item.source === 'catalog',
       drop(item) {
         if (item.source === 'catalog') {
           onIngredientAdd(item.ingredient);
         }
       },
+      collect: (monitor) => ({
+        isOver: monitor.isOver() && monitor.canDrop(),
+      }),
     }),
     [onIngredientAdd]
   );
@@ -122,14 +127,16 @@ export const BurgerConstructor = ({
             />
           </div>
         ) : (
-          <div className={`${styles.bun} ${styles.bun_top}`}>
+          <div
+            className={`${styles.bun} ${styles.bun_top} ${isOver ? styles.drop_active : ''}`}
+          >
             <span className="text text_type_main-default">Выберите булку</span>
           </div>
         )}
 
         <div className={`${styles.filling} custom-scroll`}>
-          {fillings.length > 0 ? (
-            fillings.map((ingredient, index) => (
+          {ingredients.length > 0 ? (
+            ingredients.map((ingredient, index) => (
               <SortableFilling
                 key={ingredient.constructorId}
                 ingredient={ingredient}
@@ -139,7 +146,11 @@ export const BurgerConstructor = ({
               />
             ))
           ) : (
-            <p className="text text_type_main-default">Выберите начинку</p>
+            <p
+              className={`text text_type_main-default ${isOver ? styles.drop_active : ''}`}
+            >
+              Выберите начинку
+            </p>
           )}
         </div>
 
@@ -155,7 +166,9 @@ export const BurgerConstructor = ({
             />
           </div>
         ) : (
-          <div className={`${styles.bun} ${styles.bun_bottom}`}>
+          <div
+            className={`${styles.bun} ${styles.bun_bottom} ${isOver ? styles.drop_active : ''}`}
+          >
             <span className="text text_type_main-default">Выберите булку</span>
           </div>
         )}
@@ -171,7 +184,7 @@ export const BurgerConstructor = ({
           size="medium"
           htmlType="button"
           onClick={onOrderClick}
-          disabled={!bun}
+          disabled={!bun || isOrderLoading}
         >
           Оформить заказ
         </Button>

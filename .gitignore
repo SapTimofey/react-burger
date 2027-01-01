@@ -30,3 +30,6 @@ storybook-static
 
 playwright-report
 test-results
+
+# Unit test files
+*.test.js
