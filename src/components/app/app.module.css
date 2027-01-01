@@ -21,3 +21,21 @@
   margin: 0 auto;
   overflow: hidden;
 }
+
+@media (width <= 900px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .main {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 32px;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+}
