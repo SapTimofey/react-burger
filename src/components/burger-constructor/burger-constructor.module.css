@@ -38,6 +38,12 @@
   border: 2px dashed var(--text-inactive-color);
 }
 
+.drop_active {
+  color: var(--text-primary-color);
+  background-color: var(--background-element);
+  border-color: var(--colors-interface-accent);
+}
+
 .filling {
   display: flex;
   flex: 1;

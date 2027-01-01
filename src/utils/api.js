@@ -18,3 +18,26 @@ export const getIngredients = async ({ signal } = {}) => {
   const response = await fetch(`${API_URL}/ingredients`, { signal });
   return getResponseData(response);
 };
+
+export const createOrder = async ({ ingredients, signal }) => {
+  const response = await fetch(`${API_URL}/orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ingredients }),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Ошибка создания заказа: ${response.status}`);
+  }
+
+  const result = await response.json();
+
+  if (!result?.success || !Number.isFinite(result.order?.number)) {
+    throw new Error(result?.message || 'Не удалось создать заказ');
+  }
+
+  return result.order.number;
+};

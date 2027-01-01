@@ -1,7 +1,8 @@
 import { Preloader } from '@krgaa/react-developer-burger-ui-components';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { useDispatch, useSelector } from 'react-redux';
 
 import { AppHeader } from '@components/app-header/app-header';
 import { BurgerConstructor } from '@components/burger-constructor/burger-constructor';
@@ -9,92 +10,89 @@ import { BurgerIngredients } from '@components/burger-ingredients/burger-ingredi
 import { IngredientDetails } from '@components/ingredient-details/ingredient-details';
 import { Modal } from '@components/modal/modal';
 import { OrderDetails } from '@components/order-details/order-details';
-import { getIngredients } from '@utils/api';
+import {
+  clearConstructor,
+  moveIngredient as moveConstructorIngredient,
+  removeIngredient as removeConstructorIngredient,
+  selectConstructorIngredientCounts,
+  selectConstructorItems,
+  addIngredient as addConstructorIngredient,
+} from '@services/burger-constructor/constructor-slice';
+import { fetchIngredients } from '@services/ingredients/ingredients-actions';
+import {
+  selectIngredients,
+  selectIngredientsError,
+  selectIngredientsLoading,
+} from '@services/ingredients/ingredients-slice';
+import { submitOrder } from '@services/order/order-actions';
+import { resetOrder, selectOrder } from '@services/order/order-slice';
+import {
+  selectSelectedIngredient,
+  setSelectedIngredient,
+} from '@services/selected-ingredient/selected-ingredient-slice';
 
 import styles from './app.module.css';
 
 export const App = () => {
-  const [ingredients, setIngredients] = useState([]);
-  const [constructorItems, setConstructorItems] = useState({
-    bun: null,
-    fillings: [],
-  });
-  const [selectedIngredient, setSelectedIngredient] = useState(null);
+  const dispatch = useDispatch();
+  const ingredients = useSelector(selectIngredients);
+  const isLoading = useSelector(selectIngredientsLoading);
+  const error = useSelector(selectIngredientsError);
+  const selectedIngredient = useSelector(selectSelectedIngredient);
+  const constructorItems = useSelector(selectConstructorItems);
+  const ingredientCounts = useSelector(selectConstructorIngredientCounts);
+  const order = useSelector(selectOrder);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const nextConstructorItemId = useRef(0);
 
-  const addIngredient = useCallback((ingredient) => {
-    const constructorIngredient = {
-      ...ingredient,
-      constructorId: `${ingredient._id}-${nextConstructorItemId.current++}`,
-    };
+  const addIngredient = useCallback(
+    (ingredient) => dispatch(addConstructorIngredient(ingredient)),
+    [dispatch]
+  );
 
-    setConstructorItems((currentItems) =>
-      ingredient.type === 'bun'
-        ? { ...currentItems, bun: constructorIngredient }
-        : {
-            ...currentItems,
-            fillings: [...currentItems.fillings, constructorIngredient],
-          }
-    );
-  }, []);
+  const removeIngredient = useCallback(
+    (constructorId) => dispatch(removeConstructorIngredient(constructorId)),
+    [dispatch]
+  );
 
-  const removeIngredient = useCallback((constructorId) => {
-    setConstructorItems((currentItems) => ({
-      ...currentItems,
-      fillings: currentItems.fillings.filter(
-        (ingredient) => ingredient.constructorId !== constructorId
-      ),
-    }));
-  }, []);
-
-  const moveIngredient = useCallback((dragIndex, hoverIndex) => {
-    setConstructorItems((currentItems) => {
-      if (
-        dragIndex < 0 ||
-        hoverIndex < 0 ||
-        dragIndex >= currentItems.fillings.length ||
-        hoverIndex >= currentItems.fillings.length
-      ) {
-        return currentItems;
-      }
-
-      const fillings = [...currentItems.fillings];
-      const [movedIngredient] = fillings.splice(dragIndex, 1);
-      fillings.splice(hoverIndex, 0, movedIngredient);
-
-      return { ...currentItems, fillings };
-    });
-  }, []);
+  const moveIngredient = useCallback(
+    (dragIndex, hoverIndex) =>
+      dispatch(moveConstructorIngredient({ dragIndex, hoverIndex })),
+    [dispatch]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
 
-    const fetchIngredients = async () => {
-      try {
-        const data = await getIngredients({ signal: controller.signal });
-        setIngredients(data);
-      } catch (requestError) {
-        if (!(requestError instanceof Error && requestError.name === 'AbortError')) {
-          setError(
-            requestError instanceof Error
-              ? requestError.message
-              : 'Не удалось загрузить ингредиенты'
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    fetchIngredients();
+    dispatch(fetchIngredients(undefined, { signal: controller.signal }));
 
     return () => controller.abort();
-  }, []);
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (order.status === 'succeeded') {
+      dispatch(clearConstructor());
+    }
+  }, [dispatch, order.status]);
+
+  const handleOrderClick = () => {
+    if (!constructorItems.bun || order.status === 'loading') return;
+
+    const ingredients = [
+      constructorItems.bun._id,
+      ...constructorItems.ingredients.map((ingredient) => ingredient._id),
+      constructorItems.bun._id,
+    ];
+
+    dispatch(submitOrder(ingredients));
+    setIsOrderModalOpen(true);
+  };
+
+  const closeOrderModal = () => {
+    if (order.status === 'loading') return;
+
+    setIsOrderModalOpen(false);
+    dispatch(resetOrder());
+  };
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -114,27 +112,34 @@ export const App = () => {
             <>
               <BurgerIngredients
                 ingredients={ingredients}
-                constructorItems={constructorItems}
-                onIngredientClick={setSelectedIngredient}
+                ingredientCounts={ingredientCounts}
               />
               <BurgerConstructor
                 constructorItems={constructorItems}
                 onIngredientAdd={addIngredient}
                 onIngredientRemove={removeIngredient}
                 onIngredientMove={moveIngredient}
-                onOrderClick={() => setIsOrderModalOpen(true)}
+                onOrderClick={handleOrderClick}
+                isOrderLoading={order.status === 'loading'}
               />
             </>
           )}
         </main>
         {selectedIngredient && (
-          <Modal title="Детали ингредиента" onClose={() => setSelectedIngredient(null)}>
+          <Modal
+            title="Детали ингредиента"
+            onClose={() => dispatch(setSelectedIngredient(null))}
+          >
             <IngredientDetails ingredient={selectedIngredient} />
           </Modal>
         )}
         {isOrderModalOpen && (
-          <Modal title="" onClose={() => setIsOrderModalOpen(false)}>
-            <OrderDetails />
+          <Modal title="" onClose={closeOrderModal}>
+            <OrderDetails
+              orderNumber={order.orderNumber}
+              isLoading={order.status === 'loading'}
+              error={order.error}
+            />
           </Modal>
         )}
       </div>

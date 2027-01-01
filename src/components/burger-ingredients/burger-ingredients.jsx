@@ -1,6 +1,9 @@
 import { Counter, CurrencyIcon, Tab } from '@krgaa/react-developer-burger-ui-components';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDrag } from 'react-dnd';
+import { useDispatch } from 'react-redux';
+
+import { setSelectedIngredient } from '@services/selected-ingredient/selected-ingredient-slice';
 
 import styles from './burger-ingredients.module.css';
 
@@ -35,7 +38,7 @@ const IngredientCard = ({ ingredient, count, onIngredientClick }) => {
       role="button"
       tabIndex={0}
     >
-      <Counter count={count} extraClass={styles.counter} />
+      {count > 0 && <Counter count={count} extraClass={styles.counter} />}
       <img
         className={styles.image}
         src={ingredient.image}
@@ -51,13 +54,45 @@ const IngredientCard = ({ ingredient, count, onIngredientClick }) => {
   );
 };
 
-export const BurgerIngredients = ({
-  ingredients = [],
-  constructorItems,
-  onIngredientClick,
-}) => {
+export const BurgerIngredients = ({ ingredients = [], ingredientCounts = {} }) => {
+  const dispatch = useDispatch();
   const [activeCategory, setActiveCategory] = useState('bun');
   const categoryRefs = useRef({});
+  const catalogRef = useRef(null);
+  const headingRefs = useRef({});
+
+  useEffect(() => {
+    const catalog = catalogRef.current;
+    if (!catalog) return undefined;
+
+    const updateActiveCategory = () => {
+      const catalogTop = catalog.getBoundingClientRect().top;
+      let closestCategory = categories[0].type;
+      let closestDistance = Number.POSITIVE_INFINITY;
+
+      categories.forEach(({ type }) => {
+        const heading = headingRefs.current[type];
+        if (!heading) return;
+
+        const distance = Math.abs(heading.getBoundingClientRect().top - catalogTop);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestCategory = type;
+        }
+      });
+
+      setActiveCategory(closestCategory);
+    };
+
+    updateActiveCategory();
+    catalog.addEventListener('scroll', updateActiveCategory, { passive: true });
+    window.addEventListener('resize', updateActiveCategory);
+
+    return () => {
+      catalog.removeEventListener('scroll', updateActiveCategory);
+      window.removeEventListener('resize', updateActiveCategory);
+    };
+  }, []);
 
   const scrollToCategory = (type) => {
     setActiveCategory(type);
@@ -92,7 +127,7 @@ export const BurgerIngredients = ({
         </ul>
       </nav>
 
-      <div className={`${styles.catalog} custom-scroll`}>
+      <div ref={catalogRef} className={`${styles.catalog} custom-scroll`}>
         {categories.map(({ type, title }) => {
           const categoryIngredients = ingredients.filter(
             (ingredient) => ingredient.type === type
@@ -106,27 +141,25 @@ export const BurgerIngredients = ({
                 categoryRefs.current[type] = element;
               }}
             >
-              <h2 className="text text_type_main-medium mb-6">{title}</h2>
+              <h2
+                ref={(element) => {
+                  headingRefs.current[type] = element;
+                }}
+                className="text text_type_main-medium mb-6"
+              >
+                {title}
+              </h2>
               <div className={styles.cards}>
-                {categoryIngredients.map((ingredient) => {
-                  const count =
-                    ingredient.type === 'bun'
-                      ? constructorItems?.bun?._id === ingredient._id
-                        ? 2
-                        : 0
-                      : constructorItems?.fillings.filter(
-                          (filling) => filling._id === ingredient._id
-                        ).length || 0;
-
-                  return (
-                    <IngredientCard
-                      key={ingredient._id}
-                      ingredient={ingredient}
-                      count={count}
-                      onIngredientClick={onIngredientClick}
-                    />
-                  );
-                })}
+                {categoryIngredients.map((ingredient) => (
+                  <IngredientCard
+                    key={ingredient._id}
+                    ingredient={ingredient}
+                    count={ingredientCounts[ingredient._id] || 0}
+                    onIngredientClick={(selected) =>
+                      dispatch(setSelectedIngredient(selected))
+                    }
+                  />
+                ))}
               </div>
             </section>
           );
