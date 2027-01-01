@@ -42,6 +42,6 @@ export const Modal = ({ title, onClose, children }) => {
         {children}
       </section>
     </>,
-    document.body
+    document.getElementById('modals')
   );
 };
